@@ -1,0 +1,113 @@
+//
+//  Datum_ProductAvailability
+//  Homepage featured-product card + live stock badge.
+//  Automatically pulled in by the Luma theme via its `@magento_import 'source/_module.less'`
+//  instruction (styles-m.less and styles-l.less) - no theme files are touched by this module.
+//  _____________________________________________
+
+.product-availability-featured {
+    margin-bottom: @indent__base;
+
+    &__link {
+        align-items: center;
+        background: @color-white;
+        border: 1px solid @border-color__base;
+        border-radius: 4px;
+        color: @text__color;
+        display: flex;
+        flex-direction: column;
+        gap: @indent__s;
+        padding: @indent__base;
+        text-decoration: none;
+        transition: box-shadow .2s ease-in-out;
+
+        &:hover,
+        &:focus {
+            box-shadow: 0 2px 10px rgba(0, 0, 0, .1);
+            color: @text__color;
+            text-decoration: none;
+        }
+    }
+
+    &__media {
+        flex-shrink: 0;
+        max-width: 240px;
+        width: 100%;
+    }
+
+    &__image {
+        display: block;
+        height: auto;
+        margin: 0 auto;
+        max-width: 100%;
+    }
+
+    &__content {
+        display: flex;
+        flex-direction: column;
+        gap: @indent__xs;
+        text-align: center;
+        width: 100%;
+    }
+
+    &__badge {
+        color: @primary__color__lighter;
+        font-size: 1.2rem;
+        font-weight: @font-weight__bold;
+        letter-spacing: .05em;
+        text-transform: uppercase;
+    }
+
+    &__title {
+        font-size: 1.8rem;
+        font-weight: @font-weight__semibold;
+    }
+
+    &__price {
+        color: @primary__color;
+        font-size: 2rem;
+        font-weight: @font-weight__bold;
+    }
+}
+
+.product-availability-stock {
+    align-items: center;
+    display: inline-flex;
+    font-size: 1.4rem;
+    gap: .4rem;
+    justify-content: center;
+
+    &__label {
+        color: @text__color__muted;
+    }
+
+    &__qty {
+        font-weight: @font-weight__bold;
+    }
+
+    &--available &__label,
+    &--available &__qty {
+        color: @color-dark-green1;
+    }
+
+    &--unavailable &__label--unavailable {
+        color: @error__color;
+        font-weight: @font-weight__bold;
+    }
+}
+
+.media-width(@extremum, @break) when (@extremum = 'min') and (@break = @screen__m) {
+    .product-availability-featured__link {
+        flex-direction: row;
+        text-align: left;
+    }
+
+    .product-availability-featured__media {
+        margin-right: @indent__base;
+    }
+
+    .product-availability-featured__content {
+        align-items: flex-start;
+        text-align: left;
+    }
+}

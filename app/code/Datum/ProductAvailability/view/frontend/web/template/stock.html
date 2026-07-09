@@ -1,0 +1,11 @@
+<span class="product-availability-stock"
+      data-bind="css: { 'product-availability-stock--available': isInStock, 'product-availability-stock--unavailable': !isInStock() }">
+    <!-- ko if: isInStock -->
+    <span class="product-availability-stock__label" data-bind="i18n: 'Available:'"></span>
+    <span class="product-availability-stock__qty" data-bind="text: qty"></span>
+    <!-- /ko -->
+    <!-- ko ifnot: isInStock -->
+    <span class="product-availability-stock__label product-availability-stock__label--unavailable"
+          data-bind="i18n: 'Out of stock'"></span>
+    <!-- /ko -->
+</span>

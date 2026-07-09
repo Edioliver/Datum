@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<!--
+  Only applies to the CMS homepage controller (cms/index/index), never to other CMS pages, so the
+  featured product card cannot leak onto arbitrary CMS content pages by accident.
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceContainer name="content">
+            <block class="Datum\ProductAvailability\Block\ProductAvailability"
+                   name="product_availability.featured"
+                   before="-"
+                   template="Datum_ProductAvailability::product/featured.phtml">
+                <arguments>
+                    <!-- Static jsLayout wiring for the Knockout stock component; the initial qty
+                         is merged in dynamically by ProductAvailability::getJsLayout(). -->
+                    <argument name="jsLayout" xsi:type="array">
+                        <item name="components" xsi:type="array">
+                            <item name="product_availability_stock" xsi:type="array">
+                                <item name="component" xsi:type="string">Datum_ProductAvailability/js/view/stock</item>
+                                <item name="config" xsi:type="array">
+                                    <item name="template" xsi:type="string">Datum_ProductAvailability/stock</item>
+                                </item>
+                            </item>
+                        </item>
+                    </argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

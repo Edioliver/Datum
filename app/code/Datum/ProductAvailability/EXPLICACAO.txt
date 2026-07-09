@@ -1,0 +1,131 @@
+MODULO: Datum_ProductAvailability
+==================================
+
+O QUE O MODULO FAZ
+-------------------
+Insere, na homepage padrao do Magento 2 (tema Luma), uma caixa com um unico produto em
+destaque. A caixa mostra:
+
+  - Titulo do produto
+  - Preco
+  - Imagem base
+  - Quantidade disponivel para venda (salable quantity)
+
+Clicar em qualquer parte da caixa leva para a pagina do produto. A caixa aparece como
+primeiro elemento do conteudo principal da pagina (logo abaixo do cabecalho e do menu) e
+ocupa toda a largura da area de conteudo. Nenhum arquivo do tema Luma e alterado; toda a
+integracao visual e de layout acontece de dentro da pasta do modulo, usando os mecanismos
+de extensao nativos do Magento (layout XML, LESS importado automaticamente pelo tema).
+
+O QUE ATUALIZA EM TEMPO REAL (E O QUE NAO)
+--------------------------------------------
+Titulo, preco e imagem sao renderizados pelo servidor (PHP) e nao precisam mudar sem reload,
+entao nao mudam. Apenas a quantidade disponivel para venda e atualizada sem que a pagina
+inteira seja recarregada.
+
+A atualizacao acontece assim:
+
+  1. No primeiro carregamento da pagina, o valor ja vem calculado pelo servidor (bootstrap),
+     usando Magento\InventorySalesApi\Api\GetProductSalableQtyInterface - a API MSI de
+     storefront (considera reservas de carrinho/pedido em aberto, nao so o estoque fisico
+     bruto).
+
+  2. Um componente Knockout, no navegador, faz polling: a cada 15 segundos (setInterval) ele
+     chama o endpoint AJAX Datum\ProductAvailability\Controller\Ajax\Info
+     (rota "productavailability/ajax/info"), que roda a mesma consulta de estoque no
+     servidor e devolve JSON { qty, is_in_stock }.
+
+  3. Como o polling consulta o servidor diretamente - e nao depende de nenhuma acao do
+     proprio navegador - a atualizacao reflete QUALQUER mudanca de estoque: outro cliente
+     comprando o produto, o admin alterando o estoque manualmente, ou uma
+     integracao/importacao rodando em background. Nao ha mais dependencia de Customer Data
+     Sections nem de rotas de checkout.
+
+  4. O bloco tambem implementa Magento\Framework\DataObject\IdentityInterface (tags de
+     cache do produto), entao o Full Page Cache invalida o HTML do card quando o produto e
+     salvo, em vez de manter o valor inicial estatico ate um flush manual.
+
+CONFIGURACAO / SELECAO DO PRODUTO
+-----------------------------------
+Tudo e configuravel pelo painel administrativo, em:
+
+  Stores > Configuration > Catalog > Product Availability
+
+Campos disponiveis:
+
+  - Enable Featured Product on Homepage: liga/desliga a exibicao da caixa (desabilitado por
+    padrao).
+  - Featured Product SKU: SKU do produto a ser exibido. E validado no momento de salvar -
+    o Magento rejeita SKU inexistente, de produto desabilitado, ou "Not Visible Individually"
+    (ex.: SKU de um filho de produto configuravel/bundle), com mensagem de erro clara.
+  - Badge Label: texto pequeno acima do titulo (ex.: "Featured Product"). Pode ficar vazio.
+
+Os tres campos existem em escopo de Website/Store View, entao e possivel ter um produto em
+destaque diferente por loja, se necessario.
+
+INSTALACAO
+-----------
+1. Copiar a pasta do modulo para app/code/Datum/ProductAvailability.
+2. Rodar:
+       bin/magento module:enable Datum_ProductAvailability
+       bin/magento setup:upgrade
+       bin/magento cache:flush
+3. (Opcional, recomendado em producao)
+       bin/magento setup:di:compile
+       bin/magento setup:static-content:deploy -f
+4. Configurar o modulo em Stores > Configuration > Catalog > Product Availability (ver secao
+   acima).
+
+RECURSOS E PADROES DE PROJETO UTILIZADOS
+-------------------------------------------
+- Layout XML com referenceContainer (insere o bloco so na homepage, sem editar CMS nem tema).
+- jsLayout para declarar o componente Knockout, com dados dinamicos mesclados pelo bloco PHP
+  antes de renderizar (valor inicial de estoque + URL do endpoint de polling).
+- Knockout (MVVM completo): view-model (stock.js) e view (stock.html) desacoplados; stock.js
+  faz polling via setInterval a cada 15s no endpoint AJAX do modulo.
+- ViewModel (ViewModel/ProductAvailability.php): concentra toda a resolucao de produto (com
+  store scope e validacao de habilitado/visivel), badge, imagem e estoque inicial. O Block
+  fica magro, cuidando so de preocupacoes de layout (price rendering nativo, jsLayout, tags
+  de cache do FPC).
+- IdentityInterface: o Block declara as tags de cache do produto para o Full Page Cache
+  invalidar corretamente o card quando o produto e salvo.
+- Configuracao via painel admin (system.xml + acl.xml + validacao customizada no backend
+  model do campo de SKU, incluindo status e visibilidade).
+- Dependency Injection em 100% do codigo (nenhum uso de ObjectManager direto).
+- Facade: a classe Model/Stock/InfoProvider esconde a complexidade de resolver
+  stock/website/MSI atras de um unico metodo, usando GetProductSalableQtyInterface (API de
+  storefront, nao a classe do admin grid).
+- Template Method: o backend model de validacao do SKU estende Magento\Framework\App\Config\
+  Value e usa o metodo beforeSave() para validar antes de persistir.
+- Lazy initialization com sentinela: o ViewModel memoiza o produto resolvido, distinguindo
+  "ainda nao tentei" de "tentei e falhou", evitando consultas repetidas.
+
+ESTRUTURA RESUMIDA DE ARQUIVOS
+---------------------------------
+Block/ProductAvailability.php              - orquestra layout: price rendering, jsLayout, FPC
+ViewModel/ProductAvailability.php          - resolve produto/estoque/imagem/badge (store scope)
+Controller/Ajax/Info.php                   - endpoint AJAX consultado pelo polling
+Model/Config.php                           - leitura da configuracao do admin
+Model/Config/Backend/ProductSku.php        - valida o SKU configurado ao salvar (status+visibilidade)
+Model/Stock/InfoProvider.php               - calcula a quantidade disponivel (salable qty, MSI)
+etc/acl.xml                                - permissao do admin
+etc/adminhtml/system.xml                   - campos de configuracao
+etc/config.xml                             - valores padrao
+etc/frontend/routes.xml                    - rota do controller AJAX
+etc/module.xml
+view/frontend/layout/cms_index_index.xml   - insere o bloco so na homepage
+view/frontend/templates/product/featured.phtml - markup do card
+view/frontend/web/css/source/_module.less      - estilos (importado automaticamente pelo Luma)
+view/frontend/web/js/view/stock.js             - view-model Knockout com polling
+view/frontend/web/template/stock.html          - template Knockout do estoque
+
+SOLUCAO DE PROBLEMAS COMUNS
+------------------------------
+- Nada aparece na home: confirme que "Enable Featured Product on Homepage" esta em "Yes" e
+  que o SKU configurado existe e esta habilitado.
+- A quantidade demora a atualizar: o polling roda a cada 15 segundos, entao uma mudanca de
+  estoque pode levar ate esse tempo para aparecer na home. Confirme tambem que o SKU alterado
+  e o mesmo configurado em "Featured Product SKU".
+- Erro de classe/Interceptor logo apos alterar um construtor do PHP: limpe a pasta
+  generated/code e reinicie o PHP-FPM - geralmente e o OPcache servindo uma versao antiga
+  da classe.

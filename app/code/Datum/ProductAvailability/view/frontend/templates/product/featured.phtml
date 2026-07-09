@@ -1,0 +1,50 @@
+<?php
+/**
+ * @var \Datum\ProductAvailability\Block\ProductAvailability $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+$viewModel = $block->getViewModel();
+
+if (!$viewModel->isEnabled()) {
+    return '';
+}
+
+$product = $viewModel->getProduct();
+$badge = $viewModel->getBadgeLabel();
+?>
+<div class="block product-availability-featured">
+    <a class="product-availability-featured__link"
+       href="<?= $escaper->escapeUrl($product->getProductUrl()) ?>"
+       title="<?= $escaper->escapeHtmlAttr($product->getName()) ?>">
+        <div class="product-availability-featured__media">
+            <img class="product-availability-featured__image"
+                 src="<?= $escaper->escapeUrl($viewModel->getProductImageUrl()) ?>"
+                 alt="<?= $escaper->escapeHtmlAttr($product->getName()) ?>"
+                 loading="lazy" />
+        </div>
+        <div class="product-availability-featured__content">
+            <?php if ($badge !== ''): ?>
+                <span class="product-availability-featured__badge"><?= $escaper->escapeHtml(__($badge)) ?></span>
+            <?php endif; ?>
+            <strong class="product-availability-featured__title">
+                <?= $escaper->escapeHtml($product->getName()) ?>
+            </strong>
+            <span class="product-availability-featured__price">
+                <?= /* @noEscape */ $block->getProductPriceHtml() ?>
+            </span>
+            <div class="product-availability-featured__stock"
+                 id="product-availability-stock"
+                 data-bind="scope: 'product_availability_stock'">
+                <!-- ko template: getTemplate() --><!-- /ko -->
+            </div>
+        </div>
+    </a>
+</div>
+<script type="text/x-magento-init">
+{
+    "#product-availability-stock": {
+        "Magento_Ui/js/core/app": <?= /* @noEscape */ $block->getJsLayout() ?>
+    }
+}
+</script>

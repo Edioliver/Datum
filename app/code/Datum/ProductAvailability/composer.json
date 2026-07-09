@@ -1,0 +1,22 @@
+{
+    "name": "datum/module-product-availability",
+    "description": "Displays a single featured product box on the Luma homepage with a Knockout-powered salable quantity that polls for updates on a fixed interval, without a full page reload.",
+    "type": "magento2-module",
+    "license": "OSL-3.0",
+    "require": {
+        "php": "~8.1.0||~8.2.0||~8.3.0",
+        "magento/framework": "*",
+        "magento/module-catalog": "*",
+        "magento/module-inventory-sales-api": "*",
+        "magento/module-cms": "*",
+        "magento/module-store": "*"
+    },
+    "autoload": {
+        "files": [
+            "registration.php"
+        ],
+        "psr-4": {
+            "Datum\\ProductAvailability\\": ""
+        }
+    }
+}
